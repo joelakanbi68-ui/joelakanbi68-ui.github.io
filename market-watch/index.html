@@ -1,0 +1,121 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Market Watch • Paper terminal</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#090c10;color:#edf1f7;font:14px Arial;max-width:1600px;--o:#ff943d;--g:#42dfad;--r:#ff697b;--b:#262d36}header,section,footer{padding:18px}header,.row,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{font-size:22px;font-weight:bold;letter-spacing:-1px}em{color:var(--o);font-style:normal}small,h3,footer{font:11px monospace;color:#9daabc;letter-spacing:1px;text-transform:uppercase}h3{margin:0 0 18px}button,input{background:#1a2029;color:inherit;border:1px solid #303945;padding:9px 11px;border-radius:5px;font:13px monospace;min-width:0}button{cursor:pointer}button:hover,.active{background:#34251c;color:var(--o);border-color:#935124}main{display:grid;grid-template-columns:245px minmax(0,1fr) 280px;gap:1px;background:var(--b);border-block:1px solid var(--b)}section{background:#10141a;min-width:0}b,output,strong{font-family:monospace}strong{font-size:26px}nav{justify-content:start;margin:18px 0;gap:5px}nav button{padding:6px 9px}canvas{width:100%;height:320px;display:block}.up{color:var(--g)}.down{color:var(--r)}#watch button{width:100%;display:flex;justify-content:space-between;align-items:center;margin:3px 0;text-align:left}#watch span{text-align:right}#watch small{display:block;font-size:10px;margin-top:4px;letter-spacing:0}hr{border:0;border-top:1px solid var(--b);margin:20px 0}p{color:#aebacc;line-height:1.55}input{width:100%;margin:8px 0}#buy,#sell{flex:1;color:#081216;font-weight:bold;padding:13px;background:var(--g)}#sell{background:var(--r)}#feed{overflow:hidden;white-space:nowrap;padding:12px 18px;border-top:1px solid var(--b);font:12px monospace}#feed div{display:inline-block;animation:scroll 55s linear infinite}@keyframes scroll{to{transform:translateX(-50%)}}#feed:hover div{animation-play-state:paused}#history{max-height:190px;overflow:auto}.item{padding:9px 0;border-bottom:1px solid var(--b);font:13px monospace}#msg{color:var(--o);display:block;margin-top:12px}#quote{margin:14px 0}#tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}#tiles button{padding:12px 2px}#tiles .up{background:#123b34}#tiles .down{background:#43222c}
+@media(max-width:1050px){main{grid-template-columns:1fr 280px}aside{display:contents}#list{grid-column:1/-1}#watch{display:flex;overflow:auto}#watch button{min-width:150px}#list h3{margin:0}#list input{max-width:200px}}@media(max-width:700px){main{display:block}section{border-bottom:1px solid var(--b);padding:14px}canvas{height:260px}strong{font-size:22px}#tiles{grid-template-columns:repeat(3,1fr)}}@media(prefers-reduced-motion:reduce){#feed div{animation:none}#feed{overflow:auto}}
+#watch{max-height:520px;overflow:auto;scrollbar-width:thin}#curve{height:86px;margin:8px 0}summary{cursor:pointer;color:var(--o);padding:10px 0}#real{display:block;line-height:1.6;padding-top:8px}a{color:var(--o)}#tiles button.active{border-color:var(--o)}h3{color:#ffab62}#breadth{display:flex;height:4px;background:var(--r);margin-bottom:12px}#breadth span{background:var(--g)}#feed{color:#bcc8d8}section{background:linear-gradient(155deg,#121923,#0d1117)}#watch button{background:transparent;border-color:transparent;border-bottom-color:#242c37;border-radius:0}#watch button.active,#watch button:hover{border-left:3px solid var(--o);background:#29221e}#panel{border:1px solid var(--b);padding:12px;border-radius:6px}#panel p{margin:6px 0}#tiles button{font-size:12px}#plot{height:300px}
+</style>
+<header><div><em>╱╱</em> Market <em>Watch</em></div><div class=row><small><em>● Simulated market</em> &nbsp; USD</small><button id=pause>Ⅱ Pause</button></div></header>
+<div id=feed></div>
+<main>
+<section id=list><div class=row><h3>Watchlist</h3><small id=count></small></div><input id=search placeholder="Find a symbol or company" aria-label="Search stocks"><div id=watch></div></section>
+<section><div class=row><strong id=sym></strong><small id=company></small></div><div id=quote></div><nav id=ranges><button>1M</button><button class=active>5M</button><button>15M</button><button id=styleBtn>Line</button><button id=avg class=active>MA 10</button></nav>
+<canvas id=plot aria-label="Simulated price chart"></canvas><output id=detail></output><details id=lookup><summary>Real quote · private lookup</summary><p>Personal use only. Sends the selected ticker and your key to Twelve Data on request. Quotes may be delayed and never affect simulated charts or orders. <a href="https://twelvedata.com/pricing" target="_blank" rel="noreferrer">Free plan</a></p><input type=password id=key autocomplete=off placeholder="Twelve Data API key" aria-label="Twelve Data API key"><button id=getQuote>Fetch quote</button> <button id=forget>Clear key</button><output id=real role=status></output></details><hr><div class=row><small>Price alert · crosses either way</small><button id=clear>Clear</button></div><div class=row><input style="flex:1" type=number step=.01 min=.01 id=target placeholder="Target price" aria-label="Target price"><button id=set>Set alert</button></div><output id=alertStatus></output></section>
+<section><h3>Paper account</h3><small>Account value</small><p><strong id=equity></strong></p><output id=gain></output><hr><div class=row>Available cash <b id=cash></b></div><hr><h3 id=ticket></h3><label>Shares<input id=qty type=number min=1 step=1 value=1></label><div class=row>Estimated total <b id=total></b></div><p class=row><button id=buy>B3 Buy</button><button id=sell>B4 Sell</button></p><output id=msg role=status></output><hr><div id=panel><small>Virtual Pico · USB offline</small><p class=row><button id=prev>← B1</button><button id=next>B2 →</button><b id=lights></b></p><small>B3 Buy &nbsp; B4 Sell</small><details><summary>Controller status</summary><p id=pins></p><small>Virtual outputs only · no USB writes</small></details></div></section>
+<section><h3>Account performance</h3><small id=spanLabel></small><canvas id=curve aria-label="Account value over simulated time"></canvas><output id=limits></output><hr><h3>Positions</h3><div id=positions></div></section>
+<section><h3>Market map · session change</h3><p id=bread></p><div id=breadth><span id=green></span></div><div id=tiles></div></section>
+<section><h3>Trade history</h3><div id=history></div></section></main>
+<footer><span id=save>Paper trades · fictional fills · no real orders</span><button id=reset>Reset account</button></footer>
+<script>
+const $=id=>document.getElementById(id),money=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD'}),round=v=>Math.round(v*100)/100
+const symbols='NVDA AAPL MSFT TSLA AMD AMZN GOOGL META INTC NFLX JPM XOM AVGO QCOM TXN MU ORCL CRM DIS WMT V CAT NEE F'.split(' '),names='NVIDIA|Apple|Microsoft|Tesla|Advanced Micro Devices|Amazon|Alphabet|Meta Platforms|Intel|Netflix|JPMorgan Chase|Exxon Mobil|Broadcom|Qualcomm|Texas Instruments|Micron|Oracle|Salesforce|Disney|Walmart|Visa|Caterpillar|NextEra Energy|Ford'.split('|'),bases=[135,220,420,315,158,201,170,580,25,98,227,110,188,165,190,105,155,275,98,90,285,351,70,12]
+let i=0,period=300,candles=true,ma=true,paused=false,hover=null,seed=217,time=0
+function random(){seed=seed*16807%2147483647;return seed/2147483647}
+function fresh(){return {cash:10000,shares:bases.map(()=>0),alerts:{},log:[]}}
+let a=fresh(),data=bases.map(v=>[v])
+try{let s=JSON.parse(localStorage.marketPulse1||'null');if(s)({a,data,time,seed,i}=s)}catch{}
+while(data.length<bases.length){data.push(Array(901).fill(bases[data.length]));a.shares.push(0)}
+function save(){try{localStorage.marketPulse1=JSON.stringify({a,data,time,seed,i})}catch{$('save').textContent='Storage unavailable · session only'}}
+const price=j=>data[j].at(-1),change=j=>100*(price(j)/bases[j]-1),color=v=>v>=0?'up':'down',pct=j=>'<b class="'+color(change(j))+'">'+(change(j)>=0?'+':'')+change(j).toFixed(2)+'%</b>'
+function tick(){time++;data.forEach((d,j)=>{let p=price(j),q=Math.max(.01,round(p*(1+(random()-.5)*.0024))),t=a.alerts[j];d.push(q);if(d.length>901)d.shift();if(t&&(p-t)*(q-t)<=0){$('msg').textContent=symbols[j]+' crossed '+money(t);delete a.alerts[j]}})}
+while(time<900)tick()
+function chooseStock(j){i=j;requestId++;$('real').textContent='';hover=null;$('target').value='';$('msg').textContent='';render()}
+function trade(sign){let n=+$('qty').value,p=price(i),cost=round(n*p)
+if(!Number.isSafeInteger(n)||n<1||n>1e7)return $('msg').textContent='Enter a positive whole share quantity.'
+if(sign>0?cost>a.cash:n>a.shares[i])return $('msg').textContent=sign>0?'Insufficient cash.':'Insufficient shares.'
+a.cash=round(a.cash-sign*cost);a.shares[i]+=sign*n
+let line=(sign>0?'Bought ':'Sold ')+n+' '+symbols[i]+' @ '+money(p)
+a.log.unshift(line);$('msg').textContent=line;save();render()}
+$('buy').onclick=()=>trade(1);$('sell').onclick=()=>trade(-1)
+$('prev').onclick=()=>chooseStock((i+23)%24);$('next').onclick=()=>chooseStock((i+1)%24)
+$('pause').onclick=()=>{$('pause').textContent=(paused=!paused)?'▶ Resume':'Ⅱ Pause'}
+$('reset').onclick=()=>{if(confirm('Clear all paper trades and alerts and restore $10,000?')){a=fresh();save();chooseStock(i)}}
+$('set').onclick=()=>{let t=round(+$('target').value);if(!Number.isFinite(t)||t<=0||t===price(i))return $('msg').textContent='Choose a positive price different from the current quote.';a.alerts[i]=t;$('msg').textContent='';save();render()}
+$('clear').onclick=()=>{delete a.alerts[i];save();render()}
+$('qty').oninput=()=>{$('total').textContent=money(price(i)*Math.max(0,+$('qty').value))}
+$('search').oninput=()=>render()
+function performancePlot(v){
+let pts=a.points??=[]
+if(pts.at(-1)?.[0]===time)pts.pop()
+pts.push([time,round(v)])
+if(pts.length>601)pts.shift()
+let cv=$('curve'),c=cv.getContext('2d'),w=cv.clientWidth,r=devicePixelRatio
+cv.width=w*r;cv.height=86*r;c.scale(r,r)
+let values=pts.map(z=>z[1]),lo=Math.min(...values),hi=Math.max(...values)
+c.strokeStyle=v>=10000?'#42dfad':'#ff697b';c.lineWidth=2;c.beginPath()
+pts.forEach(([t,n],j)=>c.lineTo(j*w/Math.max(1,pts.length-1),lo===hi?43:80-74*(n-lo)/(hi-lo)))
+if(pts.length===1)c.lineTo(w,43)
+c.stroke()
+$('spanLabel').textContent='Last '+(time-pts[0][0])+' simulated seconds'
+$('limits').textContent='Low '+money(lo)+' · High '+money(hi)
+}
+$('forget').onclick=()=>{$('key').value='';$('real').textContent='';requestId++}
+let requestId=0
+$('getQuote').onclick=async()=>{
+let key=$('key').value.trim(),symbol=symbols[i],id=++requestId
+if(!key)return $('real').textContent='Enter your personal key first.'
+$('real').textContent='Requesting '+symbol+'…'
+try{
+let response=await fetch('https://api.twelvedata.com/quote?symbol='+symbol+'&apikey='+encodeURIComponent(key),{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)})
+let q=await response.json()
+if(id!==requestId)return
+if(!response.ok||q.symbol!==symbol||!(Number(q.close)>0)||!q.datetime)throw Error()
+$('real').textContent='Twelve Data · '+symbol+' '+money(Number(q.close))+' · '+q.datetime+' '+(q.exchange_timezone||'')+' · snapshot'
+}catch{if(id===requestId)$('real').textContent='Quote unavailable. Check connection, browser access, key and plan limits.'}
+}
+function render(){
+let tape='',watch='',tiles='',pos='',value=a.cash
+symbols.forEach((s,j)=>{let p=money(price(j)),v=pct(j)
+tape+=s+' '+p+' '+v+' &nbsp; &nbsp; &nbsp; '
+if((s+' '+names[j]).toLowerCase().includes($('search').value.trim().toLowerCase()))watch+='<button class="'+(j===i?'active':'')+'" onclick="chooseStock('+j+')"><div>'+s+'<small>'+names[j].slice(0,11)+'</small></div><span>'+p+'<br>'+v+'</span></button>'
+tiles+='<button style="background:rgba('+(change(j)>=0?'28,180,138':'213,60,86')+','+Math.min(.48,.09+Math.abs(change(j))*.07)+')" title="'+names[j]+'" class="'+(i===j?'active ':'')+color(change(j))+'" onclick="chooseStock('+j+')">'+s+'<br>'+v+'</button>'
+if(a.shares[j]){let amount=a.shares[j]*price(j);value+=amount;pos+='<div class="row item">'+s+' × '+a.shares[j]+'<b>'+money(amount)+'</b></div>'}})
+if(!$('feed').firstChild)$('feed').innerHTML='<div></div>'
+$('feed').firstChild.innerHTML=tape+tape
+$('watch').innerHTML=watch||'No matching stocks';$('tiles').innerHTML=tiles;$('positions').innerHTML=pos||'No shares held'
+$('count').textContent='24 symbols';$('sym').textContent=symbols[i];$('company').textContent=names[i]
+$('quote').innerHTML='<strong>'+money(price(i))+'</strong> &nbsp; '+pct(i)+' <small>session</small>'
+$('ticket').textContent=symbols[i]+' · '+a.shares[i]+' held';$('cash').textContent=money(a.cash);$('equity').textContent=money(value);$('gain').innerHTML='<b class="'+color(value-10000)+'">'+money(value-10000)+'</b> total P/L'
+$('history').innerHTML=a.log.map(l=>'<div class=item>'+l+'</div>').join('')||'No trades yet'
+$('lights').innerHTML='<span class="'+color(change(i))+'">●</span> '+(a.alerts[i]?'🔵':'○')
+$('alertStatus').textContent=a.alerts[i]?'Watching '+money(a.alerts[i]):'No alert set'
+let rising=symbols.filter((_,j)=>change(j)>0).length,falling=symbols.filter((_,j)=>change(j)<0).length
+$('bread').textContent=rising+' advancing · '+falling+' declining · '+(24-rising-falling)+' flat'
+$('green').style.width=rising/24*100+'%'
+$('pins').textContent='GP2 red '+(change(i)<0?'on':'off')+' · GP3 green '+(change(i)>=0?'on':'off')+' · GP4 blue '+(a.alerts[i]?'on':'off')+' · GP10–13 buttons · GP14 buzzer offline'
+performancePlot(value);$('qty').oninput();draw()}
+</script>
+<script>
+const canvas=$('plot')
+function draw(){
+let W=canvas.clientWidth,H=canvas.clientHeight,w=W-62,h=H-32,c=canvas.getContext('2d'),ratio=devicePixelRatio
+canvas.width=W*ratio;canvas.height=H*ratio;c.scale(ratio,ratio);c.font='11px monospace'
+let d=data[i].slice(-period-1),N=w<400?30:60,k=period/N,bars=Array.from({length:N},(_,j)=>{let z=d.slice(j*k,j*k+k+1);return [z[0],Math.max(...z),Math.min(...z),z.at(-1)]})
+let low=Math.min(...d),high=Math.max(...d),span=high-low||.1,x=j=>(j+.5)*w/N,y=v=>12+(high-v)*(h-24)/span
+function line(X,Y,U,V,col,width=1){c.beginPath();c.moveTo(X,Y);c.lineTo(U,V);c.strokeStyle=col;c.lineWidth=width;c.stroke()}
+for(let j=0;j<=4;j++){let v=low+span*j/4;c.fillStyle='#96a3b6';c.fillText(v.toFixed(2),w+6,y(v)+4);line(0,y(v),w,y(v),'#27303c');let X=w*j/4;line(X,0,X,h,'#202732');c.fillText(j===4?'Now':'−'+period*(4-j)/4+'s',X-8*j,h+19)}
+let last
+bars.forEach(([o,u,l,p],j)=>{let col=p>=o?'#42dfad':'#ff697b',X=x(j)
+if(candles){line(X,y(u),X,y(l),col);c.fillStyle=col;c.fillRect(X-w/N*.32,Math.min(y(o),y(p)),w/N*.64,Math.max(1,Math.abs(y(o)-y(p))))}
+else if(j)line(x(j-1),y(o),X,y(p),'#42dfad',2)
+if(ma&&j>=9){let m=bars.slice(j-9,j+1).reduce((s,b)=>s+b[3],0)/10;if(last)line(x(j-1),y(last),X,y(m),'#ff943d',1.7);last=m}})
+let j=hover===null?N-1:Math.max(0,Math.min(N-1,Math.floor(hover*N/w)))
+if(hover!==null)line(x(j),0,x(j),h,'#bfc7ce')
+$('detail').textContent=bars[j].map((v,n)=>'OHLC'[n]+' '+v.toFixed(2)).join('  ')+' · '+k+'s'
+}
+canvas.onpointermove=e=>{hover=e.offsetX;draw()};canvas.onpointerleave=()=>{hover=null;draw()}
+let buttons=[...$('ranges').children].slice(0,3)
+buttons.forEach((b,j)=>b.onclick=()=>{period=[60,300,900][j];buttons.forEach(t=>t.classList.toggle('active',b===t));draw()})
+$('styleBtn').onclick=()=>{$('styleBtn').textContent=(candles=!candles)?'Line':'Candles';draw()}
+$('avg').onclick=()=>{$('avg').classList.toggle('active',ma=!ma);draw()}
+window.onresize=render;render();setInterval(()=>{if(!paused){tick();render();save()}},1000)
+</script></html>
