@@ -1,2 +1,7 @@
 # joelakanbi68-ui.github.io
-Gridwatch electrical engineering project 
+
+## [Open GridWatch website](https://joelakanbi68-ui.github.io/)
+
+Tap the link above to launch GridWatch in your browser.
+
+Gridwatch electrical engineering project
