@@ -10,7 +10,7 @@
 <section id=list><div class=row><h3>Watchlist</h3><small id=count></small></div><input id=search placeholder="Find a symbol or company" aria-label="Search stocks"><div id=watch></div></section>
 <section><div class=row><strong id=sym></strong><small id=company></small></div><div id=quote></div><nav id=ranges><button>1M</button><button class=active>5M</button><button>15M</button><button id=styleBtn>Line</button><button id=avg class=active>MA 10</button></nav>
 <canvas id=plot aria-label="Simulated price chart"></canvas><output id=detail></output><details id=lookup><summary>Real quote · private lookup</summary><p>Personal use only. Sends the selected ticker and your key to Twelve Data on request. Quotes may be delayed and never affect simulated charts or orders. <a href="https://twelvedata.com/pricing" target="_blank" rel="noreferrer">Free plan</a></p><input type=password id=key autocomplete=off placeholder="Twelve Data API key" aria-label="Twelve Data API key"><button id=getQuote>Fetch quote</button> <button id=forget>Clear key</button><output id=real role=status></output></details><hr><div class=row><small>Price alert · crosses either way</small><button id=clear>Clear</button></div><div class=row><input style="flex:1" type=number step=.01 min=.01 id=target placeholder="Target price" aria-label="Target price"><button id=set>Set alert</button></div><output id=alertStatus></output></section>
-<section><h3>Paper account</h3><small>Account value</small><p><strong id=equity></strong></p><output id=gain></output><hr><div class=row>Available cash <b id=cash></b></div><hr><h3 id=ticket></h3><label>Shares<input id=qty type=number min=1 step=1 value=1></label><div class=row>Estimated total <b id=total></b></div><p class=row><button id=buy>B3 Buy</button><button id=sell>B4 Sell</button></p><output id=msg role=status></output><hr><div id=panel><small>Virtual Pico · USB offline</small><p class=row><button id=prev>← B1</button><button id=next>B2 →</button><b id=lights></b></p><small>B3 Buy &nbsp; B4 Sell</small><details><summary>Controller status</summary><p id=pins></p><small>Virtual outputs only · no USB writes</small></details></div></section>
+<section><h3>Paper account</h3><small>Account value</small><p><strong id=equity></strong></p><output id=gain></output><hr><div class=row>Available cash <b id=cash></b></div><hr><h3 id=ticket></h3><label>Shares<input id=qty type=number min=1 step=1 value=1></label><div class=row>Estimated total <b id=total></b></div><p class=row><button id=buy>B3 Buy</button><button id=sell>B4 Sell</button></p><output id=msg role=status></output><hr><div id=panel><small><span id=connection role=status>Virtual Pico · USB offline</span></small><p><button id=usb>Connect Pico</button></p><details><summary>Pico setup</summary><p>Use the GridWatch wiring. Download <a download href="market_watch.py">market_watch.py</a>. In Thonny open it from This computer, run with F5 on the Pico and close Thonny without pressing Stop. Connect here and select the Pico serial port. B3 and B4 immediately trade the selected share quantity in the simulator.</p><p>Disconnect and power cycle to return to the existing main.py. Never overwrite it.</p></details><p class=row><button id=prev>← B1</button><button id=next>B2 →</button><b id=lights></b></p><small>B3 Buy &nbsp; B4 Sell</small><details><summary>Controller status</summary><p id=pins></p><small>Virtual outputs only · no USB writes</small></details></div></section>
 <section><h3>Account performance</h3><small id=spanLabel></small><canvas id=curve aria-label="Account value over simulated time"></canvas><output id=limits></output><hr><h3>Positions</h3><div id=positions></div></section>
 <section><h3>Market map · session change</h3><p id=bread></p><div id=breadth><span id=green></span></div><div id=tiles></div></section>
 <section><h3>Trade history</h3><div id=history></div></section></main>
@@ -26,7 +26,7 @@ try{let s=JSON.parse(localStorage.marketPulse1||'null');if(s)({a,data,time,seed,
 while(data.length<bases.length){data.push(Array(901).fill(bases[data.length]));a.shares.push(0)}
 function save(){try{localStorage.marketPulse1=JSON.stringify({a,data,time,seed,i})}catch{$('save').textContent='Storage unavailable · session only'}}
 const price=j=>data[j].at(-1),change=j=>100*(price(j)/bases[j]-1),color=v=>v>=0?'up':'down',pct=j=>'<b class="'+color(change(j))+'">'+(change(j)>=0?'+':'')+change(j).toFixed(2)+'%</b>'
-function tick(){time++;data.forEach((d,j)=>{let p=price(j),q=Math.max(.01,round(p*(1+(random()-.5)*.0024))),t=a.alerts[j];d.push(q);if(d.length>901)d.shift();if(t&&(p-t)*(q-t)<=0){$('msg').textContent=symbols[j]+' crossed '+money(t);delete a.alerts[j]}})}
+function tick(){time++;data.forEach((d,j)=>{let p=price(j),q=Math.max(.01,round(p*(1+(random()-.5)*.0024))),t=a.alerts[j];d.push(q);if(d.length>901)d.shift();if(t&&(p-t)*(q-t)<=0){$('msg').textContent=symbols[j]+' crossed '+money(t);delete a.alerts[j];sendUSB('BEEP')}})}
 while(time<900)tick()
 function chooseStock(j){i=j;requestId++;$('real').textContent='';hover=null;$('target').value='';$('msg').textContent='';render()}
 function trade(sign){let n=+$('qty').value,p=price(i),cost=round(n*p)
@@ -91,7 +91,7 @@ $('alertStatus').textContent=a.alerts[i]?'Watching '+money(a.alerts[i]):'No aler
 let rising=symbols.filter((_,j)=>change(j)>0).length,falling=symbols.filter((_,j)=>change(j)<0).length
 $('bread').textContent=rising+' advancing · '+falling+' declining · '+(24-rising-falling)+' flat'
 $('green').style.width=rising/24*100+'%'
-$('pins').textContent='GP2 red '+(change(i)<0?'on':'off')+' · GP3 green '+(change(i)>=0?'on':'off')+' · GP4 blue '+(a.alerts[i]?'on':'off')+' · GP10–13 buttons · GP14 buzzer offline'
+$('pins').textContent='GP2 red '+(change(i)<0?'on':'off')+' · GP3 green '+(change(i)>=0?'on':'off')+' · GP4 blue '+(a.alerts[i]?'on':'off')+' · GP10–13 buttons · GP14 alert buzzer'
 performancePlot(value);$('qty').oninput();draw()}
 </script>
 <script>
@@ -117,5 +117,76 @@ let buttons=[...$('ranges').children].slice(0,3)
 buttons.forEach((b,j)=>b.onclick=()=>{period=[60,300,900][j];buttons.forEach(t=>t.classList.toggle('active',b===t));draw()})
 $('styleBtn').onclick=()=>{$('styleBtn').textContent=(candles=!candles)?'Line':'Candles';draw()}
 $('avg').onclick=()=>{$('avg').classList.toggle('active',ma=!ma);draw()}
+let link=null
+const connection=$('connection')
+function sendUSB(command){
+ const s=link
+ if(!s?.ready)return
+ return s.writer.write(new TextEncoder().encode('MW1 '+command+'\n')).catch(()=>{s.note='USB write failed';s.reader.cancel().catch(()=>{})})
+}
+function syncUSB(){
+ sendUSB((change(i)<0?'R':'G')+(a.alerts[i]?'1':'0'))
+}
+function handleLine(s,line){
+ if(line==='MW1 READY'){
+  s.last=Date.now()
+  s.ready=true
+  connection.textContent='Pico connected · paper only'
+  syncUSB()
+ }else if(s.ready && Date.now()-s.last<3500 && /^MW1 B[1-4]$/.test(line)){
+  $(['prev','next','buy','sell'][Number(line.at(-1))-1]).onclick()
+  syncUSB()
+ }
+}
+$('usb').onclick=async()=>{
+ const btn=$('usb')
+ if(link){
+  btn.disabled=true
+  const old=link
+  old.note='Disconnected · virtual mode'
+  await sendUSB('OFF')
+  await old.reader.cancel().catch(()=>{})
+  return
+ }
+ if(!window.navigator?.serial){connection.textContent='Open in desktop Chrome or Edge over HTTPS';return}
+ btn.disabled=true
+ let port,s,timer
+ try{
+  port=await window.navigator.serial.requestPort()
+  await port.open({baudRate:115200})
+  s=link={reader:port.readable.getReader(),writer:port.writable.getWriter(),last:Date.now(),note:'USB disconnected'}
+  connection.textContent='Waiting for Market Watch program…'
+  btn.textContent='Disconnect'
+  btn.disabled=false
+  timer=setInterval(()=>{
+   if(Date.now()-s.last>5000){
+    s.note='No Market Watch signal. Run market_watch.py and close Thonny.'
+    s.reader.cancel().catch(()=>{})
+   }
+  },500)
+  let buffer='',decoder=new TextDecoder()
+  while(true){
+   const {value,done}=await s.reader.read()
+   if(done)break
+   const lines=(buffer+decoder.decode(value,{stream:true})).split('\n')
+   buffer=lines.pop().slice(0,100)
+   for(const line of lines)handleLine(s,line.trim())
+  }
+ }catch(e){
+  connection.textContent=e.name==='NotFoundError'?'No port selected':'USB unavailable. Close Thonny and retry.'
+ }finally{
+  clearInterval(timer)
+  link=null
+  if(s){
+   connection.textContent=s.note
+   s.reader.releaseLock()
+   s.writer.releaseLock()
+  }
+  if(port)try{await port.close()}catch{}
+  btn.textContent='Connect Pico'
+  btn.disabled=false
+ }
+}
+
 window.onresize=render;render();setInterval(()=>{if(!paused){tick();render();save()}},1000)
 </script></html>
